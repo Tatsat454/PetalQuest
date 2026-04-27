@@ -78,7 +78,7 @@ export default function PetalQuest() {
       mainStreet: { solved:false, seq:[] as number[], correct:[0,2,1] },
       libraryGarden: { solved:false, seq:[] as number[], correct:[1,2,3,0], lit:[false,false,false,false] },
       // E→S→W→N = indices 1,2,3,0
-      railroadPath: { solved:false, swA:false, swB:false },
+      railroadPath: { solved:false, swA:false, swB:false, swC:false },
     };
 
     // Switch / flowerpad positions (for E-key interaction)
@@ -89,8 +89,9 @@ export default function PetalQuest() {
         { tx:11, ty:9,  color:"#f0d060", label:"Yellow" },  // 2
       ],
       railroadPath: [
-        { tx:5,  ty:4, id:"A" },
-        { tx:18, ty:4, id:"B" },
+        { tx:5,  ty:4, id:"A" },  // LEFT
+        { tx:18, ty:4, id:"B" },  // RIGHT
+        { tx:11, ty:4, id:"C" },  // CENTER (the trap)
       ],
     };
     const FP_POS = [ // libraryGarden flower pad positions, dir: 0=N,1=E,2=S,3=W
@@ -99,8 +100,9 @@ export default function PetalQuest() {
       { tx:12, ty:10, dir:2, name:"South" },
       { tx:9,  ty:6,  dir:3, name:"West"  },
     ];
-    // Railroad gate position
-    const RR_GATE = { tx:11, ty:9 };
+    // Railroad gate positions (left and right of crossing)
+    const RR_GATE  = { tx:10, ty:9 };
+    const RR_GATE2 = { tx:13, ty:9 };
 
     // ═══════════════════════════════════════════════════════════════════════════
     // MAP DEFINITIONS
@@ -226,10 +228,10 @@ export default function PetalQuest() {
         {tx:0,ty:9,toMap:"townSquare",spawnX:21,spawnY:9},
       ],
       npcs:[
-        { tx:14,ty:8, color:"#f4c06b", headColor:"#f8daa0", name:"Flower Cart Lady",
+        { tx:17,ty:7, color:"#f4c06b", headColor:"#f8daa0", name:"Flower Cart Lady",
           dialogue:"Only someone kind can gather a lily back together. Press the pink cart first, then yellow, then blue — in that exact order!" },
-        { tx:6,ty:8, color:"#a08ec0", headColor:"#e0c8f8", name:"Café Poet",
-          dialogue:"I write poems about petals. One blew past my window just this morning... Try the carts in the right order!" },
+        { tx:2,ty:7, color:"#a08ec0", headColor:"#e0c8f8", name:"Café Poet",
+          dialogue:"I write poems about petals. One blew past my window just this morning... Try the carts in the right order! Pink, Yellow, Blue." },
       ],
     };
 
@@ -270,21 +272,22 @@ export default function PetalQuest() {
     };
 
     // ── 5. RAILROAD PATH (24 × 14) — TRACK SWITCH PUZZLE ────────────────────
-    // Switch A at (5,4), Switch B at (18,4)
-    // Gate at (11,9) blocks passage south
-    // Correct: A=ON, B=OFF → gate opens. Railroad Watcher: "Only flip the LEFT switch!"
+    // 3 switches: LEFT(5,4) CENTER(11,4) RIGHT(18,4)
+    // 2 gates at (10,9) and (13,9) block passage south across tracks
+    // Correct: LEFT=ON, CENTER=OFF, RIGHT=ON → both gates open
+    // NPC hint: "Flip first and last — leave the center switch dark!"
     // Petal at (11,11) — physically gated
     const railroadPathTiles: number[][] = [
       [Tr,Tr,Tr,Tr,Tr,Tr,Tr,Tr,Tr,Tr, P, P, P, P,Tr,Tr,Tr,Tr,Tr,Tr,Tr,Tr,Tr,Tr],//0
       [Tr, G, G, G, G, G, G, G, G, G, P, G, G, P, G, G, G, G, G, G, G, G, G,Tr],//1
       [Tr, G, F, F, F, F, F, F, F, F, G, G, G, G, F, F, F, F, F, F, F, F, G,Tr],//2
       [Tr, G, G, G, G, G, G, G, G, G,Gv,Tk,Tk,Gv, G, G, G, G, G, G, G, G, G,Tr],//3
-      [Tr,Fl, G, G, G,Sw, G, G, G, G,Gv,Tk,Tk,Gv, G, G, G, G,Sw, G, G, G,Fl,Tr],//4 SwA(col5) SwB(col18)
+      [Tr,Fl, G, G, G,Sw, G, G, G, G,Gv,Sw,Tk,Gv, G, G, G, G,Sw, G, G, G,Fl,Tr],//4 SwL(5) SwC(11) SwR(18)
       [Tr, G, G, G, G, G, G, G, G, G,Gv,Tk,Tk,Gv, G, G, G, G, G, G, G, G, G,Tr],//5
       [Tr, G, F, F, F, F, F, F, F, F, G, G, G, G, F, F, F, F, F, F, F, F, G,Tr],//6
       [Tr, G, G, G, G, G, G, G, G,Gv,Gv,Tk,Tk,Gv,Gv, G, G, G, G, G, G, G, G,Tr],//7
       [Tr, G, G,Fl, G, G, G, G, G,Gv,Gv,Tk,Tk,Gv,Gv, G, G, G,Fl, G, G, G, G,Tr],//8
-      [Tr, G, G, G, G, G, G, G, G,Gv,Gv,Gt,Tk,Gv,Gv, G,Sg, G, G, G, G, G, G,Tr],//9 Gate at col11
+      [Tr, G, G, G, G, G, G, G, G,Gv,Gt,Tk,Tk,Gt,Gv, G,Sg, G, G, G, G, G, G,Tr],//9 Gate L(10) Gate R(13)
       [Tr, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G,Tr],//10
       [Tr, G,Fl, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G,Fl, G, G,Tr],//11 petal at col11
       [Tr, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G,Tr],//12
@@ -299,8 +302,8 @@ export default function PetalQuest() {
         {tx:12,ty:0,toMap:"townSquare",spawnX:12,spawnY:16},
         {tx:13,ty:0,toMap:"townSquare",spawnX:12,spawnY:16},
       ],
-      npcs:[{ tx:16,ty:9, color:"#808080", headColor:"#c8c8b0", name:"Railroad Watcher",
-        dialogue:"The evening train scattered something pretty along these tracks. Flip only the LEFT switch — don't touch the right one!" }],
+      npcs:[{ tx:16,ty:10, color:"#808080", headColor:"#c8c8b0", name:"Railroad Watcher",
+        dialogue:"Three switches control the crossing gates. Flip LEFT and RIGHT — but leave the CENTER switch alone or you'll jam the whole line!" }],
     };
 
     // ── 6. SECRET LILY GROVE (18 × 14) — PEDESTAL FINALE ────────────────────
@@ -461,20 +464,27 @@ export default function PetalQuest() {
       }
     }
 
-    function toggleRailroadSwitch(id:"A"|"B") {
+    function toggleRailroadSwitch(id:"A"|"B"|"C") {
       if (PS.railroadPath.solved) return;
-      if (id==="A") PS.railroadPath.swA=!PS.railroadPath.swA;
-      else           PS.railroadPath.swB=!PS.railroadPath.swB;
-      const swATile=PS.railroadPath.swA ? T.SWITCH_ON : T.SWITCH;
-      const swBTile=PS.railroadPath.swB ? T.SWITCH_ON : T.SWITCH;
-      setTile("railroadPath",SW_POS.railroadPath[0].tx,SW_POS.railroadPath[0].ty,swATile);
-      setTile("railroadPath",SW_POS.railroadPath[1].tx,SW_POS.railroadPath[1].ty,swBTile);
-      if (PS.railroadPath.swA && !PS.railroadPath.swB) {
-        setTile("railroadPath",RR_GATE.tx,RR_GATE.ty,T.GATE_OPEN);
+      if (id==="A")      PS.railroadPath.swA=!PS.railroadPath.swA;
+      else if (id==="B") PS.railroadPath.swB=!PS.railroadPath.swB;
+      else               PS.railroadPath.swC=!PS.railroadPath.swC;
+      setTile("railroadPath",SW_POS.railroadPath[0].tx,SW_POS.railroadPath[0].ty,
+        PS.railroadPath.swA ? T.SWITCH_ON : T.SWITCH);
+      setTile("railroadPath",SW_POS.railroadPath[1].tx,SW_POS.railroadPath[1].ty,
+        PS.railroadPath.swB ? T.SWITCH_ON : T.SWITCH);
+      setTile("railroadPath",SW_POS.railroadPath[2].tx,SW_POS.railroadPath[2].ty,
+        PS.railroadPath.swC ? T.SWITCH_ON : T.SWITCH);
+      // Correct: LEFT=ON, RIGHT=ON, CENTER=OFF
+      if (PS.railroadPath.swA && PS.railroadPath.swB && !PS.railroadPath.swC) {
+        setTile("railroadPath",RR_GATE.tx, RR_GATE.ty, T.GATE_OPEN);
+        setTile("railroadPath",RR_GATE2.tx,RR_GATE2.ty,T.GATE_OPEN);
         PS.railroadPath.solved=true;
-        showNotif("A path through the tracks opens...");
+        showNotif("Both crossing gates swing open!");
       } else {
-        setTile("railroadPath",RR_GATE.tx,RR_GATE.ty,T.GATE);
+        setTile("railroadPath",RR_GATE.tx, RR_GATE.ty, T.GATE);
+        setTile("railroadPath",RR_GATE2.tx,RR_GATE2.ty,T.GATE);
+        if (PS.railroadPath.swC) showNotif("The center switch jams the line...");
         PS.railroadPath.solved=false;
       }
     }
@@ -490,12 +500,15 @@ export default function PetalQuest() {
         }
       }
       if (mapId==="railroadPath") {
-        const swA=SW_POS.railroadPath[0], swB=SW_POS.railroadPath[1];
+        const swA=SW_POS.railroadPath[0], swB=SW_POS.railroadPath[1], swC=SW_POS.railroadPath[2];
         if (Math.abs(swA.tx-state.player.tx)+Math.abs(swA.ty-state.player.ty)<=1) {
           toggleRailroadSwitch("A"); return true;
         }
         if (Math.abs(swB.tx-state.player.tx)+Math.abs(swB.ty-state.player.ty)<=1) {
           toggleRailroadSwitch("B"); return true;
+        }
+        if (Math.abs(swC.tx-state.player.tx)+Math.abs(swC.ty-state.player.ty)<=1) {
+          toggleRailroadSwitch("C"); return true;
         }
       }
       return false;
@@ -559,7 +572,7 @@ export default function PetalQuest() {
       // Reset puzzles
       PS.mainStreet={solved:false,seq:[],correct:[0,2,1]};
       PS.libraryGarden={solved:false,seq:[],correct:[1,2,3,0],lit:[false,false,false,false]};
-      PS.railroadPath={solved:false,swA:false,swB:false};
+      PS.railroadPath={solved:false,swA:false,swB:false,swC:false};
       // Reset dynamic tiles
       Object.keys(dynTiles).forEach(k=>dynTiles[k].clear());
       snapCamera();
@@ -1112,16 +1125,19 @@ export default function PetalQuest() {
           ctx.fillText(dnames[fp.dir],wx+TILE/2,wy+8);
         });
       }
-      // Railroad — show A/B labels on switches
+      // Railroad — show L/C/R labels on switches with ON/OFF state
       if (state.mapId==="railroadPath") {
-        const swA=SW_POS.railroadPath[0], swB=SW_POS.railroadPath[1];
-        const wxA=swA.tx*TILE-cam.cx, wyA=swA.ty*TILE-cam.cy;
-        const wxB=swB.tx*TILE-cam.cx, wyB=swB.ty*TILE-cam.cy;
-        ctx.fillStyle=PS.railroadPath.swA?"#ffe060":"#c0c0c0";
+        const rr=[
+          {sw:SW_POS.railroadPath[0], on:PS.railroadPath.swA, label:"L"},
+          {sw:SW_POS.railroadPath[1], on:PS.railroadPath.swB, label:"R"},
+          {sw:SW_POS.railroadPath[2], on:PS.railroadPath.swC, label:"C"},
+        ];
         ctx.font="bold 10px 'Courier New',monospace"; ctx.textAlign="center";
-        ctx.fillText("A",wxA+TILE/2,wyA-4);
-        ctx.fillStyle=PS.railroadPath.swB?"#ffe060":"#c0c0c0";
-        ctx.fillText("B",wxB+TILE/2,wyB-4);
+        for (const {sw,on,label} of rr) {
+          const wx=sw.tx*TILE-cam.cx, wy=sw.ty*TILE-cam.cy;
+          ctx.fillStyle=on?"#ffe060":"#c0c0c0";
+          ctx.fillText(label,wx+TILE/2,wy-4);
+        }
       }
     }
 

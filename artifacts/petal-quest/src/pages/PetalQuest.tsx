@@ -367,7 +367,18 @@ export default function PetalQuest() {
       areaName: "", areaNameTimer: 0,
       lockedHintTimer: 0,
       notification: "", notifTimer: 0,
+      // Smooth visual positions (lerped each frame toward tile pos)
+      pvx: 11*TILE, pvy: 13*TILE,
+      camX: 48, camY: 64, // pre-computed for townSquare spawn (11,13)
+      // Mobile D-pad state
+      dpad: { up:false, down:false, left:false, right:false },
+      eTouch: false,
     };
+    // Detect touch device
+    const isMobile = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    // D-pad & E-button canvas positions
+    const DPX=86, DPY=H-86, DPBTN=36; // d-pad center, button size
+    const EBTX=W-66, EBTY=H-66;       // E button center
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
     function currentMap() { return MAPS[state.mapId]; }
@@ -375,13 +386,12 @@ export default function PetalQuest() {
       if (tx<0||ty<0||tx>=MAPS[mapId].cols||ty>=MAPS[mapId].rows) return true;
       return SOLID.has(getTile(mapId,tx,ty));
     }
-    function camera() {
+    function camera() { return { cx:state.camX, cy:state.camY }; }
+    function snapCamera() {
       const map=currentMap();
-      let cx=state.player.tx*TILE-(VW/2)*TILE+TILE/2;
-      let cy=state.player.ty*TILE-(VH/2)*TILE+TILE/2;
-      cx=Math.max(0,Math.min(cx,map.cols*TILE-W));
-      cy=Math.max(0,Math.min(cy,map.rows*TILE-H));
-      return {cx,cy};
+      let cx=state.pvx-(W/2)+TILE/2, cy=state.pvy-(H/2)+TILE/2;
+      state.camX=Math.max(0,Math.min(cx,map.cols*TILE-W));
+      state.camY=Math.max(0,Math.min(cy,map.rows*TILE-H));
     }
     function startTransition(toMap:string, sx:number, sy:number) {
       state.fadeDir=1; state.pendingMap=toMap; state.pendingSpawn={x:sx,y:sy};
@@ -541,20 +551,28 @@ export default function PetalQuest() {
     function resetGame() {
       state.screen="title"; state.mapId="townSquare";
       state.player={tx:11,ty:13,facing:2};
+      state.pvx=11*TILE; state.pvy=13*TILE;
       state.petalsCollected=0; state.petals.forEach(p=>{p.collected=false;});
       state.dialogue=null; state.fade=0; state.fadeDir=0;
       state.pendingMap=null; state.pendingSpawn=null; state.areaNameTimer=0;
+      state.dpad={up:false,down:false,left:false,right:false}; state.eTouch=false;
       // Reset puzzles
       PS.mainStreet={solved:false,seq:[],correct:[0,2,1]};
       PS.libraryGarden={solved:false,seq:[],correct:[1,2,3,0],lit:[false,false,false,false]};
       PS.railroadPath={solved:false,swA:false,swB:false};
       // Reset dynamic tiles
       Object.keys(dynTiles).forEach(k=>dynTiles[k].clear());
+      snapCamera();
     }
 
     window.addEventListener("keydown",onKeyDown);
     window.addEventListener("keyup",onKeyUp);
     canvas.addEventListener("click",onClick);
+    if (isMobile) {
+      canvas.addEventListener("touchstart",onTouchStart,{passive:false});
+      canvas.addEventListener("touchmove", onTouchMove, {passive:false});
+      canvas.addEventListener("touchend",  onTouchEnd,  {passive:false});
+    }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // UPDATE
@@ -562,6 +580,18 @@ export default function PetalQuest() {
     let lastTime=0;
     function update(dt:number) {
       if (state.screen!=="game") return;
+
+      // ── Smooth lerp (runs every frame, even during fade) ──────────────────
+      const lf=1-Math.pow(0.04, dt/1000); // frame-rate-independent lerp factor
+      state.pvx+=(state.player.tx*TILE-state.pvx)*lf;
+      state.pvy+=(state.player.ty*TILE-state.pvy)*lf;
+      const map0=currentMap();
+      let tcx=state.pvx-W/2+TILE/2, tcy=state.pvy-H/2+TILE/2;
+      tcx=Math.max(0,Math.min(tcx,map0.cols*TILE-W));
+      tcy=Math.max(0,Math.min(tcy,map0.rows*TILE-H));
+      const cf=1-Math.pow(0.07, dt/1000);
+      state.camX+=(tcx-state.camX)*cf;
+      state.camY+=(tcy-state.camY)*cf;
 
       // Fade
       if (state.fadeDir!==0) {
@@ -571,8 +601,11 @@ export default function PetalQuest() {
           if (state.pendingMap&&state.pendingSpawn) {
             state.mapId=state.pendingMap;
             state.player.tx=state.pendingSpawn.x; state.player.ty=state.pendingSpawn.y;
+            // Snap visual positions so no camera swoop across maps
+            state.pvx=state.player.tx*TILE; state.pvy=state.player.ty*TILE;
             state.pendingMap=null; state.pendingSpawn=null;
             showAreaName(MAPS[state.mapId].name);
+            snapCamera();
           }
         } else if (state.fadeDir===-1&&state.fade<=0) { state.fade=0; state.fadeDir=0; }
         return;
@@ -584,14 +617,29 @@ export default function PetalQuest() {
       if (state.lockedHintTimer>0) state.lockedHintTimer-=dt/16;
       if (state.notifTimer>0)      state.notifTimer-=dt/16;
 
+      // E-button touch (fire once per press)
+      if (state.eTouch) {
+        state.eTouch=false;
+        if (state.dialogue) { state.dialogue=null; }
+        else {
+          const map=currentMap();
+          for (const npc of map.npcs) {
+            if (Math.abs(npc.tx-state.player.tx)+Math.abs(npc.ty-state.player.ty)<=1) {
+              state.dialogue={npc}; break;
+            }
+          }
+          checkSwitchInteract();
+        }
+      }
+
       // Movement
       state.moveTimer+=dt;
       if (state.moveTimer<state.moveDelay) return;
 
-      const up   =state.keys["ArrowUp"]   ||state.keys["w"]||state.keys["W"];
-      const down =state.keys["ArrowDown"] ||state.keys["s"]||state.keys["S"];
-      const left =state.keys["ArrowLeft"] ||state.keys["a"]||state.keys["A"];
-      const right=state.keys["ArrowRight"]||state.keys["d"]||state.keys["D"];
+      const up   =state.keys["ArrowUp"]   ||state.keys["w"]||state.keys["W"]||state.dpad.up;
+      const down =state.keys["ArrowDown"] ||state.keys["s"]||state.keys["S"]||state.dpad.down;
+      const left =state.keys["ArrowLeft"] ||state.keys["a"]||state.keys["A"]||state.dpad.left;
+      const right=state.keys["ArrowRight"]||state.keys["d"]||state.keys["D"]||state.dpad.right;
       let dx=0, dy=0;
       if (up)    { dy=-1; state.player.facing=0; }
       if (down)  { dy= 1; state.player.facing=2; }
@@ -839,7 +887,7 @@ export default function PetalQuest() {
     }
 
     function drawPlayer(cam:{cx:number;cy:number},ts:number) {
-      const wx=state.player.tx*TILE-cam.cx, wy=state.player.ty*TILE-cam.cy;
+      const wx=Math.round(state.pvx-cam.cx), wy=Math.round(state.pvy-cam.cy);
       const f=state.player.facing, walk=Math.sin(ts*0.01)*2;
       ctx.fillStyle="rgba(0,0,0,0.25)"; ctx.fillRect(wx+4,wy+26,24,6);
       ctx.fillStyle="#d070b0"; ctx.fillRect(wx+8,wy+14,16,14);
@@ -861,9 +909,103 @@ export default function PetalQuest() {
       ctx.fillStyle="#f9c4e4"; ctx.font="bold 14px 'Courier New',monospace";
       ctx.textAlign="left"; ctx.textBaseline="middle";
       ctx.fillText(`Petals: ${state.petalsCollected} / 5`,10,15);
-      ctx.textAlign="right"; ctx.fillStyle="#e0a0c0"; ctx.font="11px 'Courier New',monospace";
-      ctx.fillText("Move: WASD/Arrows  |  Talk/Interact: E",W-10,15);
+      if (!isMobile) {
+        ctx.textAlign="right"; ctx.fillStyle="#e0a0c0"; ctx.font="11px 'Courier New',monospace";
+        ctx.fillText("Move: WASD/Arrows  |  Talk/Interact: E",W-10,15);
+      }
     }
+
+    // ─── Mobile D-pad ─────────────────────────────────────────────────────────
+    function drawDpad() {
+      const S=DPBTN, G=5, cx=DPX, cy=DPY;
+      ctx.save(); ctx.globalAlpha=0.72;
+      // Helper: draw one directional button
+      const btn=(bx:number,by:number,pressed:boolean,arrow:string)=>{
+        rr(bx,by,S,S,8);
+        ctx.fillStyle=pressed?"rgba(249,168,212,0.9)":"rgba(30,10,20,0.8)"; ctx.fill();
+        ctx.strokeStyle=pressed?"#f9a8d4":"rgba(200,100,150,0.7)"; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle=pressed?"#4a1a2a":"#e0a0c0";
+        ctx.font=`bold ${S*0.5}px sans-serif`; ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText(arrow,bx+S/2,by+S/2);
+      };
+      btn(cx-S/2,   cy-S-G,   state.dpad.up,    "▲");
+      btn(cx-S/2,   cy+G,     state.dpad.down,  "▼");
+      btn(cx-S-G,   cy-S/2,   state.dpad.left,  "◀");
+      btn(cx+G,     cy-S/2,   state.dpad.right, "▶");
+      // Center nub
+      rr(cx-S*0.3,cy-S*0.3,S*0.6,S*0.6,6);
+      ctx.fillStyle="rgba(30,10,20,0.7)"; ctx.fill();
+      // E button (right side)
+      ctx.beginPath(); ctx.arc(EBTX,EBTY,28,0,Math.PI*2);
+      ctx.fillStyle="rgba(30,10,20,0.8)"; ctx.fill();
+      ctx.strokeStyle="rgba(200,100,150,0.7)"; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle="#e0a0c0"; ctx.font="bold 18px 'Courier New',monospace";
+      ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("E",EBTX,EBTY);
+      ctx.restore();
+    }
+
+    // ─── Touch event helpers ──────────────────────────────────────────────────
+    function scaledTouch(t:Touch) {
+      const r=canvas.getBoundingClientRect();
+      return { mx:(t.clientX-r.left)*(W/r.width), my:(t.clientY-r.top)*(H/r.height) };
+    }
+    function dpadDirAt(mx:number,my:number): string|null {
+      const dx=mx-DPX, dy=my-DPY, zone=DPBTN*0.8;
+      if (Math.abs(dx)<zone&&dy<-8) return 'up';
+      if (Math.abs(dx)<zone&&dy> 8) return 'down';
+      if (Math.abs(dy)<zone&&dx<-8) return 'left';
+      if (Math.abs(dy)<zone&&dx> 8) return 'right';
+      return null;
+    }
+    function isETouch(mx:number,my:number){ return Math.hypot(mx-EBTX,my-EBTY)<34; }
+
+    // Map touch.identifier → what it's controlling
+    const touchMap = new Map<number,'dpad'|'ebtn'>();
+    // Rebuild dpad from all active dpad touches
+    function rebuildDpad() {
+      state.dpad={up:false,down:false,left:false,right:false};
+      for (const [id,role] of touchMap) { void id;
+        if (role==='dpad') { /* handled per-touch below */ }
+      }
+    }
+    // Per-touch dpad directions
+    const touchDirs = new Map<number,string>();
+
+    function applyTouches(changedTouches:TouchList, phase:'start'|'move'|'end') {
+      for (const t of changedTouches) {
+        if (phase==='end') {
+          const role=touchMap.get(t.identifier);
+          touchMap.delete(t.identifier);
+          touchDirs.delete(t.identifier);
+          if (role==='ebtn') { /* nothing extra */ }
+        } else {
+          const {mx,my}=scaledTouch(t);
+          if (!touchMap.has(t.identifier)) {
+            // Assign role on first contact
+            if (isETouch(mx,my)) { touchMap.set(t.identifier,'ebtn'); if(phase==='start') state.eTouch=true; }
+            else { touchMap.set(t.identifier,'dpad'); }
+          }
+          if (touchMap.get(t.identifier)==='dpad') {
+            const dir=dpadDirAt(mx,my);
+            touchDirs.set(t.identifier, dir??'');
+          }
+        }
+      }
+      // Rebuild dpad state from all active dpad touches
+      state.dpad={up:false,down:false,left:false,right:false};
+      for (const [id,role] of touchMap) {
+        if (role==='dpad') {
+          const d=touchDirs.get(id);
+          if (d==='up')    state.dpad.up=true;
+          if (d==='down')  state.dpad.down=true;
+          if (d==='left')  state.dpad.left=true;
+          if (d==='right') state.dpad.right=true;
+        }
+      }
+    }
+    const onTouchStart=(e:TouchEvent)=>{ e.preventDefault(); applyTouches(e.changedTouches,'start'); };
+    const onTouchMove =(e:TouchEvent)=>{ e.preventDefault(); applyTouches(e.changedTouches,'move');  };
+    const onTouchEnd  =(e:TouchEvent)=>{ e.preventDefault(); applyTouches(e.changedTouches,'end');   };
 
     function drawPopup(text:string, timer:number, y:number, col:string="#f9c4e4") {
       if (timer<=0) return;
@@ -1002,6 +1144,7 @@ export default function PetalQuest() {
         drawPlayer(cam,ts);
         drawPuzzleHints(cam);
         drawHUD();
+        if (isMobile) drawDpad();
         drawPopup(state.areaName,state.areaNameTimer,H/2-24);
         drawPopup(state.notification,state.notifTimer,H-110,"#d0f0a0");
         if (state.lockedHintTimer>0) drawPopup(`Collect ${4-state.petalsCollected} more petal(s) to unlock.`,state.lockedHintTimer,H-160,"#ffc0a0");
@@ -1019,6 +1162,11 @@ export default function PetalQuest() {
       window.removeEventListener("keydown",onKeyDown);
       window.removeEventListener("keyup",onKeyUp);
       canvas.removeEventListener("click",onClick);
+      if (isMobile) {
+        canvas.removeEventListener("touchstart",onTouchStart);
+        canvas.removeEventListener("touchmove", onTouchMove);
+        canvas.removeEventListener("touchend",  onTouchEnd);
+      }
     };
   }, []);
 

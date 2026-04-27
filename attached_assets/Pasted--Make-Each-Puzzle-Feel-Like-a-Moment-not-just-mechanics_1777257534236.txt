@@ -1,0 +1,120 @@
+🌸 Make Each Puzzle Feel Like a Moment (not just mechanics)
+
+Right now: solve → petal appears
+Upgrade to: solve → tiny story beat → reward
+
+⸻
+
+1. Lily Pad Puzzle → Add Calm + Magic
+
+After solving:
+
+* Water ripples outward
+* Frog hops closer and “watches”
+* Text appears:
+
+“The water settles… like a quiet moment together.”
+
+👉 Easy add: ripple animation + 1 text box
+
+⸻
+
+2. Flower Cart Puzzle → Add Personality
+
+Right now it’s mechanical. Make it feel like a gift.
+
+After correct order:
+
+* Carts glow softly
+* Flower Cart Lady walks 1 step forward (optional)
+* She says:
+
+“You remembered the order… how sweet.”
+
+Then:
+
+* She hands the petal instead of it just appearing
+
+👉 Feels like connection, not puzzle
+
+⸻
+
+3. Library Puzzle → Add “aha” satisfaction
+
+Right now: pattern solve → petal
+
+Upgrade:
+
+* Each correct step makes a soft chime
+* Final step triggers:
+    * Statue glows
+    * Leaves swirl inward
+
+Text:
+
+“You followed the light… just like the sun.”
+
+👉 This one should feel smart, not random
+
+⸻
+
+4. Railroad Puzzle → Add tension release
+
+Right now it’s binary (A only)
+
+Upgrade:
+
+* When wrong switch is hit:
+    * loud CLANK
+    * screen shake (tiny)
+* When correct:
+    * gate slowly opens with sound
+    * camera nudges toward opening
+
+Text:
+
+“The path opens… like a chance you didn’t miss.”
+
+👉 This makes it feel intentional
+
+⸻
+
+5. Final Grove → Make it hit emotionally
+
+This is your moment. Don’t rush it.
+
+Add:
+
+* Player loses movement for 2 seconds
+* Petals float from pedestals to center
+* Soft glow animation
+
+Final text:
+
+“Every piece… led you here.”
+“The lily blooms because of you.”
+
+👉 This is what she’ll remember
+
+⸻
+
+💡 One Small System That Changes Everything
+
+Add this:
+
+✨ “Petal Memory Text”
+
+Every time she collects a petal, show a short line.
+
+Examples:
+
+* “This one feels warm… like laughter.”
+* “A quiet moment… like sitting close.”
+* “Something gentle… like being understood.”
+
+Super easy:
+
+* Just an array of 5 strings
+* Show one per petal
+
+👉 This turns the game from “game” → “personal gift”

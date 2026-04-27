@@ -1,0 +1,115 @@
+Change the map structure to feel like classic Pokémon.
+
+Do NOT make one huge empty map. Instead, build the world as several smaller connected maps/areas that feel stitched together.
+
+Core idea:
+The game should have multiple compact zones, each with its own layout, boundaries, entrances, exits, and personality. The player transitions between zones by walking through paths, gates, doors, bridges, or forest openings.
+
+Use this structure:
+
+1. Town Square
+- Starting area
+- Fountain, paths, benches, flower stands
+- Exits:
+  - North to Lilburn Park
+  - East to Main Street
+  - West to Library Garden
+  - South to Railroad Path
+
+2. Lilburn Park
+- Smaller nature map
+- Pond, trees, picnic area, bridge
+- Exit south back to Town Square
+- Hidden path east to Secret Lily Grove, locked until 4 petals are collected
+
+3. Main Street
+- Shops, café, flower cart, sidewalks
+- Exit west back to Town Square
+- Optional shop/café interiors as tiny separate maps if easy
+
+4. Library Garden
+- Library exterior, garden beds, statue, benches
+- Exit east back to Town Square
+- Optional library interior as a tiny separate map if easy
+
+5. Railroad Path
+- Train tracks, fences, wildflowers, gravel
+- Exit north back to Town Square
+
+6. Secret Lily Grove
+- Final magical map
+- Hidden grove with glowing flowers
+- Exit west back to Lilburn Park
+- Final petal here
+
+Technical implementation:
+- Create a maps object with separate maps, for example:
+  maps = {
+    townSquare,
+    lilburnPark,
+    mainStreet,
+    libraryGarden,
+    railroadPath,
+    secretLilyGrove
+  }
+
+Each map should have:
+- name
+- width
+- height
+- tiles
+- collision
+- exits
+- npcs
+- petals
+- decorations
+- spawn points
+
+When the player reaches an exit tile:
+- switch currentMap
+- place player at the matching spawn point in the new map
+- show a short area title popup
+
+Important:
+- Each map should be around 20x16 to 35x24 tiles, not enormous
+- Make each area dense and detailed
+- Use camera scrolling only if the current map is larger than the canvas
+- Keep the player centered when possible
+- Keep collision working per map
+- Keep petals persistent after map transitions
+- Keep NPC dialogue working per map
+- Keep victory condition across all maps
+
+Petal placement:
+- Lilburn Park: near pond
+- Main Street: behind flower cart
+- Library Garden: near statue
+- Railroad Path: beside tracks
+- Secret Lily Grove: center of grove
+
+NPC placement:
+- Town Square: Gardener Mae
+- Lilburn Park: Tiny Frog
+- Main Street: Flower Cart Lady and Café Poet
+- Library Garden: Library Kid
+- Railroad Path: Railroad Watcher
+
+Add Pokémon-style polish:
+- Screen fade or quick transition when changing maps
+- Area name popup when entering a new area
+- Signs near exits
+- Natural boundaries like trees, fences, buildings, and water
+- Paths should guide the player toward exits
+- Each zone should feel handcrafted, not randomly generated
+
+Preserve:
+- Title screen
+- Intro screen
+- HUD
+- Dialogue system
+- Petal counter
+- Victory screen
+- Controls
+
+Main goal:
+Make the world feel like a set of charming little Pokémon routes and towns connected together, rather than one giant flat map.

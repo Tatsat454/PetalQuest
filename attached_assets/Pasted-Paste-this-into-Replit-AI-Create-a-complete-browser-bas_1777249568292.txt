@@ -1,0 +1,72 @@
+Paste this into Replit AI:
+
+Create a complete browser-based pixel RPG game called “Petal Quest: Episode One — The Lily in Lilburn.”
+Use only HTML, CSS, and JavaScript. Put everything in a simple Replit web project with:
+- index.html
+- style.css
+- script.js
+Game concept:
+The player controls a girl exploring a cozy pixel-art town inspired by Lilburn. Her goal is to collect all 5 lost lily petals. When she collects every petal, the petals magically become a lily bouquet and the ending screen appears.
+Gameplay requirements:
+- Top-down RPG style
+- Pixel-art look using simple colored squares and rectangles
+- Player moves with arrow keys or WASD
+- Player cannot walk through trees, buildings, water, or fences
+- 5 collectible petals placed around the map
+- Petal counter on screen: “Petals: 0 / 5”
+- When the player touches a petal, it disappears and the counter updates
+- Add simple NPC dialogue boxes
+- Press E near NPCs to talk
+- Show a short intro screen before the game starts
+- Show a victory screen after all 5 petals are collected
+Title screen:
+“Petal Quest”
+“Episode One: The Lily in Lilburn”
+Button: “Begin”
+Story intro:
+“A gentle wind has scattered the petals of a special lily across Lilburn. Find every petal, and the flower will bloom again.”
+Map areas:
+1. Lilburn Park with grass, paths, trees, and a pond
+2. Main Street with small shops and a flower cart
+3. Library Garden with flowers and benches
+4. Railroad Path with fences and trees
+5. Secret Lily Grove where the final lily blooms
+NPCs:
+1. Gardener Mae:
+“Flowers remember the people who care for them.”
+2. Tiny Frog:
+“Ribbit! I saw a petal near the pond.”
+3. Flower Cart Lady:
+“Only someone kind can gather a lily back together.”
+Petal locations:
+- Near the pond in Lilburn Park
+- Behind the flower cart on Main Street
+- In the Library Garden
+- Beside the Railroad Path
+- In the Secret Lily Grove
+Victory screen:
+Title: “The Lily Blooms”
+Text:
+“You found every petal.
+The lily blooms because of you.”
+Add a final bouquet sprite made from simple pixels.
+Visual style:
+- Cute, cozy, romantic pixel RPG
+- Soft colors
+- 16-bit inspired
+- Use CSS image-rendering: pixelated
+- Make the game canvas centered on the page
+- Add a small HUD at the top
+Technical requirements:
+- Use canvas rendering in JavaScript
+- Make the game loop with requestAnimationFrame
+- Use tile-based map logic
+- Use a tile size of 32px
+- Use collision detection
+- Keep the code clean and commented
+- Do not use external libraries
+- Do not require image assets
+- Everything should run immediately in Replit
+Controls text on screen:
+“Move: WASD / Arrow Keys | Talk: E”
+Make the game fully playable from start to finish.

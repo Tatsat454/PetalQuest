@@ -16,6 +16,27 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### Petal Quest (`artifacts/petal-quest`)
+- **Type**: react-vite (static frontend only, no backend)
+- **Preview path**: `/`
+- **Description**: A complete browser-based pixel RPG game called "Petal Quest: Episode One — The Lily in Lilburn"
+- **Entry**: `src/pages/PetalQuest.tsx` — entire game rendered on HTML5 Canvas
+- **Features**:
+  - Title screen, story intro screen, victory screen
+  - Top-down pixel RPG with tile-based map (30×22 tiles, 32px each)
+  - WASD / Arrow keys movement with collision detection
+  - 5 collectible petals scattered around the map
+  - NPC dialogue system (press E near NPCs)
+  - 3 NPCs: Gardener Mae, Tiny Frog, Flower Cart Lady
+  - Petal counter HUD, animated sprites, pixel-art style
+  - Pure canvas rendering — no external game libraries
+
+### API Server (`artifacts/api-server`)
+- **Type**: Express 5 API server
+- **Preview path**: `/api`
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages

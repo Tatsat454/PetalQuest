@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Petal Quest"
+version = "1.0.0"
+id = "artifacts/petal-quest"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22735
+
+[services.development]
+run = "pnpm --filter @workspace/petal-quest run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/petal-quest", "run", "build" ]
+publicDir = "artifacts/petal-quest/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22735"
+BASE_PATH = "/"
